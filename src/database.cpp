@@ -271,6 +271,30 @@ bool Database::Persist(const string &key) {
 }
 
 
+// TOKEN BUCKET: returns true if the request is allowed
+bool Database::TakeToken(const string &key, double capacity, double refillPerSecond) {
+    unique_lock<shared_mutex> lock(mutex);   //  atomic execution
+
+    auto now = chrono::steady_clock::now();
+
+    // a new key starts with a full bucket
+    auto it = buckets.try_emplace(key, Bucket{capacity, now}).first;
+    //try_emplace adds bucket only if key is new,existing one otherwise.
+    Bucket &bucket = it->second;
+
+    // add the tokens earned since the last request
+    double seconds = chrono::duration<double>(now - bucket.updatedAt).count();
+    bucket.tokens = min(capacity, bucket.tokens + seconds * refillPerSecond);
+    bucket.updatedAt = now;
+
+    if (bucket.tokens < 1) {
+        return false;                        // empty
+    }
+    bucket.tokens -= 1;
+    return true;
+}
+
+
 //GetexpiryData
 unordered_map<string,chrono::system_clock::time_point> Database::GetExpiryData() {
 

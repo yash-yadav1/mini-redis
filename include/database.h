@@ -14,6 +14,14 @@ private:
     unordered_map<string, chrono::steady_clock::time_point> expiry;
     shared_mutex mutex;
 
+    struct Bucket {
+        double tokens;                              // tokens left
+        chrono::steady_clock::time_point updatedAt; // last refill time
+    };
+
+    unordered_map<string, Bucket> buckets;          // one bucket per key
+
+    
     // Must be called while holding the appropriate lock.
     bool isExpired(const string &key);
 
@@ -47,6 +55,8 @@ public:
     long long TTL(const string &key);
 
     bool Persist(const string &key);
+
+    bool TakeToken(const string &key, double capacity, double refillPerSecond);
 
     //expiry commands persistance
     unordered_map<string,chrono::system_clock::time_point> GetExpiryData();

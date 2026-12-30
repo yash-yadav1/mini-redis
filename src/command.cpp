@@ -142,6 +142,25 @@ commandResult executeCommand(const vector<string> & tokens) { //const to not mod
                 SaveDatabase();
             }
         }
+    } else if(cmd == "RATELIMIT") {
+        if(args.size() != 3) {
+            reply = RespError("wrong number of arguments");
+        } else {
+            try {
+                double capacity = stod(args[1]);
+                double refill = stod(args[2]);
+
+                if(!isfinite(capacity) || !isfinite(refill) || capacity < 1 || refill <= 0) {
+                    reply = RespError("invalid rate limit values");
+                } else {
+                    bool allowed = database.TakeToken(args[0], capacity, refill);
+                    reply = RespInteger(allowed ? 1 : 0);
+                }
+            } catch(...) {
+                reply = RespError("invalid rate limit values");
+            }
+        }
+
     } else if(cmd == "CONFIG") {
 
         if(args.size() != 2) {
